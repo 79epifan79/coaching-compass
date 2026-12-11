@@ -94,6 +94,9 @@
     .wrap{padding:16px 12px 60px} .card{padding:18px} .question{font-size:1.25rem} h1{font-size:1.55rem}
     .scale{gap:3px} .scale button{border-radius:7px;font-size:.85rem}
     .kbd{display:none}
+    #book-top{display:none}
+    .brand{font-size:1rem;min-width:0;text-align:left}
+    header.top .btn{padding:8px 6px}
   }
   @media print{
     body{background:#fff;color:#000} .no-print,header.top{display:none!important}
@@ -105,7 +108,10 @@
 <div class="wrap">
   <header class="top no-print">
     <button class="brand" onclick="go('home')" aria-label="На главную"><span class="logo">✦</span><span>Внутренний компас</span></button>
-    <button class="btn ghost small" onclick="go('history')">Мои разборы</button>
+    <div class="row" style="gap:4px">
+      <button class="btn ghost small" onclick="go('history')">Мои разборы</button>
+      <a class="btn ghost small" id="book-top" href="https://t.me/your_wizarrd_tg" target="_blank" rel="noopener">Записаться</a>
+    </div>
   </header>
   <main id="app"></main>
 </div>
@@ -117,9 +123,10 @@
    НАСТРОЙКИ КОУЧА — отредактируйте под себя
    ============================================================ */
 const CONFIG = {
-  coachName: 'ваш коуч',          // как обращаться к коучу в тексте
-  contactUrl: '',                 // ссылка для связи, например 'https://t.me/username' или 'mailto:coach@mail.ru'
-  contactLabel: 'Написать коучу'
+  coachName: 'вашим коучем',      // в творительном падеже: «с кем?» — например, 'Анной'
+  contactUrl: 'https://t.me/your_wizarrd_tg',   // ссылка для записи и связи
+  contactLabel: 'Написать коучу',               // кнопка в окне поддержки
+  bookLabel: 'Записаться на сессию'             // кнопка записи на главной и в итогах
 };
 
 /* ============================================================
@@ -140,6 +147,8 @@ const short = (t, fallback, n = 80) => {
 };
 const q = t => '«' + t + '»';
 const fmtDate = ts => new Date(ts).toLocaleString('ru-RU', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'});
+const bookBtn = (style = '') => CONFIG.contactUrl
+  ? `<a class="btn primary" style="${style}" href="${esc(CONFIG.contactUrl)}" target="_blank" rel="noopener">✉ ${esc(CONFIG.bookLabel)}</a>` : '';
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
 
 /* ============================================================
@@ -408,6 +417,7 @@ function renderHome(){
       <h1>Разберите свою ситуацию — шаг за шагом</h1>
       <p>Хороший вопрос часто полезнее готового совета. Здесь вас ждут коучинговые вопросы, которые помогут увидеть ситуацию яснее, найти собственные ответы и наметить первый шаг.</p>
       <p class="muted small" style="margin:0">Ответы хранятся только на этом устройстве. Делитесь ими с ${esc(CONFIG.coachName)} — только если захотите.</p>
+      ${bookBtn('margin-top:16px')}
     </div>
 
     ${dTrack ? `
@@ -630,9 +640,15 @@ function renderSummary(id){
         <button class="btn primary" onclick="copySession('${s.id}')">Скопировать для коуча</button>
         <button class="btn" onclick="downloadSession('${s.id}')">Скачать .txt</button>
         <button class="btn" onclick="window.print()">Печать / PDF</button>
-        ${CONFIG.contactUrl ? `<a class="btn" href="${esc(CONFIG.contactUrl)}" target="_blank" rel="noopener">${esc(CONFIG.contactLabel)}</a>` : ''}
       </div>
     </div>
+
+    ${CONFIG.contactUrl ? `
+    <div class="card no-print" style="border-color:var(--accent)">
+      <h3>Хотите разобрать это глубже?</h3>
+      <p class="muted" style="margin-bottom:14px">Скопируйте итоги и запишитесь на сессию — разговор начнётся сразу с главного.</p>
+      ${bookBtn()}
+    </div>` : ''}
 
     <div class="card">
       <h2>Все вопросы и ответы</h2>
@@ -732,6 +748,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModal();
   if (S && (e.ctrlKey || e.metaKey) && e.key === 'Enter' && !document.querySelector('.modal')) { e.preventDefault(); next(); }
 });
+const bookTop = document.getElementById('book-top');
+if (CONFIG.contactUrl) bookTop.href = CONFIG.contactUrl; else bookTop.remove();
 renderHome();
 </script>
 </body>
