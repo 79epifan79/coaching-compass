@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3f7d6e">
+<title>Внутренний компас — разбор запроса</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fffdf9; --ink:#2b2722; --muted:#7a7066; --line:#e6ded3;
+    --accent:#3f7d6e; --accent-ink:#fff; --accent-2:#e7f1ed; --warn:#b5523b; --warn-2:#fbebe6;
+    --radius:18px; --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(60,40,20,.06);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#1c1b19;--card:#262421;--ink:#eee8df;--muted:#a59b8f;--line:#3a3631;
+      --accent:#7cc0ad;--accent-ink:#13201c;--accent-2:#24332f;--warn:#e08b74;--warn-2:#3a2621;
+      --shadow:0 1px 2px rgba(0,0,0,.3)}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:17px/1.55 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.25;margin:0 0 .5em}
+  h1{font-size:1.9rem} h2{font-size:1.45rem} h3{font-size:1.1rem}
+  p{margin:0 0 1em}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 18px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:10px;font-family:Georgia,serif;font-size:1.15rem;cursor:pointer;background:none;border:0;color:inherit;padding:0}
+  .brand .logo{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:18px}
+  .muted{color:var(--muted)} .small{font-size:.88rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .track{text-align:left;cursor:pointer;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:var(--radius);padding:20px;font:inherit;transition:.15s;box-shadow:var(--shadow)}
+  .track:hover,.track:focus-visible{border-color:var(--accent);transform:translateY(-2px);outline:none}
+  .track .ic{font-size:28px;margin-bottom:8px}
+  .track h3{margin-bottom:.3em}
+  .track p{font-size:.92rem;color:var(--muted);margin:0 0 .6em}
+  .chip{display:inline-block;font-size:.78rem;padding:3px 10px;border-radius:99px;background:var(--accent-2);color:var(--accent);font-weight:600;letter-spacing:.02em}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    padding:11px 18px;border-radius:12px;font:inherit;font-size:.95rem;cursor:pointer;transition:.15s;text-decoration:none}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+  .btn.ghost:hover{color:var(--ink)}
+  .btn.danger{color:var(--warn)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row.between{justify-content:space-between}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 20px}
+  .progress > i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s}
+  .stages{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  .stages span{font-size:.75rem;padding:2px 9px;border-radius:99px;color:var(--muted);border:1px solid var(--line)}
+  .stages span.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .stages span.done{color:var(--accent);border-color:var(--accent)}
+  .question{font-family:Georgia,serif;font-size:1.45rem;line-height:1.35;margin:10px 0 8px}
+  .hint{color:var(--muted);font-size:.92rem;margin-bottom:16px}
+  textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+    font:inherit;background:var(--bg);color:var(--ink);line-height:1.5}
+  textarea:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;background:var(--bg);color:var(--ink)}
+  .scale{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin:8px 0 6px}
+  .scale button{aspect-ratio:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer;min-width:0;padding:0}
+  .scale button:hover{border-color:var(--accent)}
+  .scale button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .scale-legend{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+  .deep{border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin:16px 0}
+  .deep .dq{font-family:Georgia,serif;font-size:1.08rem;margin-bottom:8px}
+  .deep textarea{min-height:90px}
+  .echo{background:var(--accent-2);border-radius:12px;padding:10px 14px;font-size:.92rem;margin-bottom:14px}
+  .echo b{color:var(--accent)}
+  .kv{display:grid;gap:12px}
+  .kv .item{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg)}
+  .kv .item .k{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);font-weight:700;margin-bottom:4px}
+  .kv .item .v{white-space:pre-wrap}
+  .qa{border-top:1px solid var(--line);padding:14px 0}
+  .qa:first-child{border-top:0}
+  .qa .q{font-weight:600;margin-bottom:4px}
+  .qa .a{white-space:pre-wrap;color:var(--ink)}
+  .qa .a.empty{color:var(--muted);font-style:italic}
+  .qa .sub{margin:8px 0 0 14px;padding-left:12px;border-left:2px solid var(--line);font-size:.94rem}
+  .hist{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+  .hist:first-of-type{border-top:0}
+  .hist .t{font-weight:600}
+  .notice{background:var(--warn-2);border:1px solid var(--warn);border-radius:14px;padding:14px 16px;font-size:.92rem}
+  .note{font-size:.86rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:14px;margin-top:22px}
+  .modal-bg{position:fixed;inset:0;background:rgba(20,15,10,.55);display:grid;place-items:center;padding:18px;z-index:10}
+  .modal{max-width:520px;width:100%;background:var(--card);border-radius:var(--radius);padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:.92rem;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .kbd{font-size:.78rem;color:var(--muted)}
+  @media (max-width:520px){
+    .wrap{padding:16px 12px 60px} .card{padding:18px} .question{font-size:1.25rem} h1{font-size:1.55rem}
+    .scale{gap:3px} .scale button{border-radius:7px;font-size:.85rem}
+    .kbd{display:none}
+  }
+  @media print{
+    body{background:#fff;color:#000} .no-print,header.top{display:none!important}
+    .card{box-shadow:none;border:0;padding:0} .kv .item{background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top no-print">
+    <button class="brand" onclick="go('home')" aria-label="На главную"><span class="logo">✦</span><span>Внутренний компас</span></button>
+    <button class="btn ghost small" onclick="go('history')">Мои разборы</button>
+  </header>
+  <main id="app"></main>
+</div>
+<div id="modal-root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   НАСТРОЙКИ КОУЧА — отредактируйте под себя
+   ============================================================ */
+const CONFIG = {
+  coachName: 'ваш коуч',          // как обращаться к коучу в тексте
+  contactUrl: '',                 // ссылка для связи, например 'https://t.me/username' или 'mailto:coach@mail.ru'
+  contactLabel: 'Написать коучу'
+};
+
+/* ============================================================
+   Хранилище
+   ============================================================ */
+const STORE = 'compass.sessions.v1', DRAFT = 'compass.draft.v1';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+/* ============================================================
+   Утилиты
+   ============================================================ */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short = (t, fallback, n = 80) => {
+  t = String(t ?? '').trim().replace(/\s+/g, ' ');
+  if (!t) return fallback;
+  return t.length > n ? t.slice(0, n - 1) + '…' : t;
+};
+const q = t => '«' + t + '»';
+const fmtDate = ts => new Date(ts).toLocaleString('ru-RU', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'});
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ============================================================
+   Методики и вопросы
+   ============================================================ */
+const DEEPEN = [
+  'Что ещё?',
+  'Что за этим стоит?',
+  'Приведите конкретный пример.',
+  'Что для вас самое важное в этом?',
+  'Если бы вы точно знали ответ — каким бы он был?',
+  'Что вы чувствуете, когда пишете это?',
+  'Что вы пока не говорите себе об этом?',
+  'Как бы на это посмотрел мудрый человек, который вас любит?',
+  'А если посмотреть на это через пять лет — что будет важно?',
+  'Что здесь зависит именно от вас?',
+  'Какой вопрос вам сейчас было бы страшнее всего себе задать?',
+  'Что изменится, если вы позволите себе это признать?'
+];
+
+const TRACKS = [
+  {
+    id: 'grow', icon: '🧭', title: 'Достичь цели', time: '20–30 мин',
+    desc: 'Модель GROW: от размытого «хочу» к ясной цели и первому шагу.',
+    stages: ['Цель', 'Реальность', 'Возможности', 'Действия', 'Итог'],
+    steps: [
+      { id:'topic', stage:'Цель', label:'Тема разбора',
+        q: () => 'О чём вы хотели бы поговорить сегодня? Опишите ситуацию своими словами.',
+        hint: 'Пишите так, как получается. Здесь нет правильных и неправильных ответов.' },
+      { id:'goal', stage:'Цель', label:'Цель', key:true,
+        q: () => 'Чего вы хотите в итоге? Каким должен быть результат?',
+        hint: 'Попробуйте сформулировать утвердительно — что должно появиться, а не чего не должно быть.' },
+      { id:'goal_why', stage:'Цель', label:'Почему это важно', key:true,
+        q: a => `Почему для вас это важно? Что изменится в вашей жизни, когда ${q(short(a.goal,'эта цель'))} станет реальностью?` },
+      { id:'goal_sign', stage:'Цель', label:'Критерии результата',
+        q: () => 'Как вы поймёте, что цель достигнута? Что вы увидите, услышите, почувствуете?',
+        hint: 'Чем конкретнее, тем лучше: цифры, события, ощущения.' },
+      { id:'now_scale', stage:'Реальность', type:'scale', label:'Где я сейчас (0–10)', key:true,
+        q: () => 'Где вы сейчас по шкале от 0 до 10, где 10 — цель полностью достигнута?',
+        legend: ['совсем далеко', 'уже там'] },
+      { id:'now_has', stage:'Реальность', label:'Что уже есть',
+        q: a => a.now_scale === '0'
+          ? 'Что всё-таки уже есть у вас — знания, люди, опыт, — на что можно опереться?'
+          : `Почему ${a.now_scale ?? 'столько'}, а не 0? Что уже есть и работает?` },
+      { id:'now_block', stage:'Реальность', label:'Что мешает',
+        q: () => 'Что мешает вам продвинуться? Что вы уже пробовали и к чему это привело?' },
+      { id:'now_self', stage:'Реальность', label:'Моя зона влияния',
+        q: () => 'Какую роль в этой ситуации играете вы сами? На что вы можете повлиять прямо сейчас?' },
+      { id:'options', stage:'Возможности', label:'Варианты действий', key:true,
+        q: () => 'Какие у вас есть варианты действий? Запишите все, даже самые смелые или странные.',
+        hint: 'Не оценивайте пока, просто собирайте. Каждый вариант — с новой строки.' },
+      { id:'options_more', stage:'Возможности', label:'Без ограничений',
+        q: () => 'Если бы не было ограничений — денег, времени, страха — что бы вы сделали? И что посоветовал бы вам человек, которым вы восхищаетесь?' },
+      { id:'options_choose', stage:'Возможности', label:'Выбранный путь', key:true,
+        q: () => 'Посмотрите на все варианты. Какой из них вам откликается больше всего? Почему?' },
+      { id:'step', stage:'Действия', label:'Первый шаг', key:true,
+        q: () => 'Какой первый конкретный шаг вы сделаете? Когда именно?',
+        hint: 'Хороший шаг — маленький, понятный и с датой. Например: «В четверг до 12:00 напишу Ане».' },
+      { id:'step_risk', stage:'Действия', label:'Что может помешать',
+        q: a => `Что может помешать вам сделать шаг ${q(short(a.step,'который вы наметили',60))}? Как вы с этим справитесь?` },
+      { id:'support', stage:'Действия', label:'Поддержка',
+        q: () => 'Кто или что может вас поддержать на этом пути?' },
+      { id:'commit', stage:'Действия', type:'scale', label:'Уверенность (0–10)', key:true,
+        q: () => 'Насколько вы уверены, что сделаете этот шаг? От 0 до 10.',
+        legend: ['не уверен(а)', 'точно сделаю'] },
+      { id:'commit_up', stage:'Действия', label:'Как повысить уверенность',
+        when: a => a.commit !== undefined && Number(a.commit) < 8,
+        q: a => `Что должно произойти, чтобы ваша уверенность стала не ${a.commit}, а на 1–2 балла выше? Может быть, шаг стоит сделать меньше?` },
+      { id:'insight', stage:'Итог', label:'Главное осознание', key:true,
+        q: () => 'Что важного вы поняли о себе и своей ситуации за этот разбор?' }
+    ]
+  },
+  {
+    id: 'belief', icon: '🔍', title: 'Мешающая мысль', time: '15–25 мин',
+    desc: 'Найти мысль, которая тормозит, проверить её на прочность и найти опору.',
+    stages: ['Ситуация', 'Мысль', 'Проверка', 'Новый взгляд', 'Итог'],
+    steps: [
+      { id:'situation', stage:'Ситуация', label:'Ситуация',
+        q: () => 'Опишите ситуацию, в которой вам трудно. Что происходит?' },
+      { id:'thought', stage:'Мысль', label:'Мешающая мысль', key:true,
+        q: () => 'Какая мысль появляется у вас в этот момент? Запишите её как есть.',
+        hint: 'Например: «У меня не получится», «Меня осудят», «Я должна всё делать идеально».' },
+      { id:'feel', stage:'Мысль', label:'Чувства и тело',
+        q: () => 'Какие чувства вызывает эта мысль? Где в теле вы их ощущаете?' },
+      { id:'belief_scale', stage:'Мысль', type:'scale', label:'Вера в мысль, до (0–10)', key:true,
+        q: a => `Насколько вы верите в мысль ${q(short(a.thought,'которую записали',70))}? От 0 до 10.`,
+        legend: ['не верю', 'абсолютно верю'] },
+      { id:'pro', stage:'Проверка', label:'Факты «за»',
+        q: () => 'Какие факты подтверждают эту мысль? Именно факты, а не ощущения.' },
+      { id:'contra', stage:'Проверка', label:'Факты «против»',
+        q: () => 'Какие факты ей противоречат? Были ли случаи, когда всё было иначе?' },
+      { id:'friend', stage:'Проверка', label:'Взгляд со стороны',
+        q: a => `Представьте, что близкий друг говорит вам: ${q(short(a.thought,'то же самое',70))}. Что бы вы ему ответили?` },
+      { id:'cost', stage:'Проверка', label:'Цена и выгода мысли',
+        q: () => 'Чего вам стоит верить в эту мысль? И что она вам даёт — от чего, возможно, защищает?' },
+      { id:'new_thought', stage:'Новый взгляд', label:'Новая мысль', key:true,
+        q: () => 'Какая мысль была бы для вас более полезной и при этом честной?',
+        hint: 'Не обязательно позитивная — главное, чтобы вы могли в неё поверить.' },
+      { id:'new_scale', stage:'Новый взгляд', type:'scale', label:'Вера в новую мысль (0–10)', key:true,
+        q: () => 'Насколько вы верите в новую мысль? От 0 до 10.', legend: ['не верю', 'абсолютно верю'] },
+      { id:'old_again', stage:'Новый взгляд', type:'scale', label:'Вера в старую мысль, после (0–10)', key:true,
+        q: a => `А насколько теперь вы верите в мысль ${q(short(a.thought,'старую мысль',70))}?`, legend: ['не верю', 'абсолютно верю'] },
+      { id:'action', stage:'Новый взгляд', label:'Что сделаю иначе', key:true,
+        q: () => 'Что вы сделаете по-другому, опираясь на новую мысль? Когда?' },
+      { id:'insight', stage:'Итог', label:'Главное осознание', key:true,
+        q: () => 'Что важного вы поняли за этот разбор?' }
+    ]
+  },
+  {
+    id: 'decision', icon: '⚖️', title: 'Принять решение', time: '15–25 мин',
+    desc: 'Когда стоите на развилке и не можете выбрать.',
+    stages: ['Выбор', 'Ценности', 'Взгляд вперёд', 'Решение', 'Итог'],
+    steps: [
+      { id:'decision', stage:'Выбор', label:'Какое решение', key:true,
+        q: () => 'Какое решение вам нужно принять? Сформулируйте вопрос выбора.' },
+      { id:'variants', stage:'Выбор', label:'Варианты',
+        q: () => 'Между какими вариантами вы выбираете? Может, есть вариант, о котором вы пока не думали?',
+        hint: 'Каждый вариант — с новой строки.' },
+      { id:'deadline', stage:'Выбор', label:'Срок решения',
+        q: () => 'К какому сроку нужно решить? Что будет, если вы не решите вовсе?' },
+      { id:'values', stage:'Ценности', label:'Что важно', key:true,
+        q: () => 'Что для вас самое важное в этом выборе? Какие ваши ценности здесь затронуты?' },
+      { id:'gainloss', stage:'Ценности', label:'Приобретения и потери',
+        q: () => 'Для каждого варианта: что вы приобретёте и что потеряете?' },
+      { id:'fear', stage:'Ценности', label:'Главный страх',
+        q: () => 'Чего вы боитесь больше всего в этой ситуации? Что самое плохое может случиться — и как бы вы с этим справились?' },
+      { id:'future', stage:'Взгляд вперёд', label:'Через год',
+        q: () => 'Представьте себя через год после каждого из вариантов. Какая версия вас вам ближе? Что бы она сказала вам сегодняшнему?' },
+      { id:'intuition', stage:'Взгляд вперёд', label:'Интуиция',
+        q: () => 'Если бы нужно было ответить за три секунды — что бы вы выбрали? Что вы почувствовали, когда выбрали?' },
+      { id:'choice', stage:'Решение', label:'Моё решение', key:true,
+        q: () => 'Какое решение вы принимаете? Или что вам нужно узнать, чтобы его принять?' },
+      { id:'step', stage:'Решение', label:'Первый шаг', key:true,
+        q: () => 'Какой первый конкретный шаг вы сделаете? Когда?' },
+      { id:'commit', stage:'Решение', type:'scale', label:'Уверенность в решении (0–10)', key:true,
+        q: () => 'Насколько вы уверены в своём решении? От 0 до 10.', legend: ['сомневаюсь', 'полностью уверен(а)'] },
+      { id:'commit_up', stage:'Решение', label:'Чего не хватает для уверенности',
+        when: a => a.commit !== undefined && Number(a.commit) < 7,
+        q: () => 'Чего не хватает, чтобы почувствовать больше уверенности? Где это можно взять?' },
+      { id:'insight', stage:'Итог', label:'Главное осознание', key:true,
+        q: () => 'Что важного вы поняли о себе за этот разбор?' }
+    ]
+  },
+  {
+    id: 'relations', icon: '🤝', title: 'Трудность в отношениях', time: '20–30 мин',
+    desc: 'Конфликт или напряжение с близким, коллегой, руководителем.',
+    stages: ['Ситуация', 'Я', 'Другой', 'Желаемое', 'Итог'],
+    steps: [
+      { id:'who', stage:'Ситуация', label:'С кем и что происходит', key:true,
+        q: () => 'С кем у вас трудность в отношениях и что происходит?' },
+      { id:'facts', stage:'Ситуация', label:'Эпизод (факты)',
+        q: () => 'Опишите один конкретный эпизод — только факты: что было сказано и сделано, без оценок.',
+        hint: 'Как если бы это записала видеокамера.' },
+      { id:'feel', stage:'Я', label:'Мои чувства',
+        q: () => 'Что вы чувствовали тогда? Что чувствуете сейчас, вспоминая это?' },
+      { id:'need', stage:'Я', label:'Моя потребность', key:true,
+        q: () => 'Чего вам на самом деле хотелось в той ситуации? Какая ваша потребность осталась без ответа?',
+        hint: 'Например: уважение, признание, безопасность, близость, свобода, ясность.' },
+      { id:'my_part', stage:'Я', label:'Мой вклад',
+        q: () => 'Какой ваш вклад в то, что происходит? Что вы делаете (или не делаете), что поддерживает эту ситуацию?' },
+      { id:'other', stage:'Другой', label:'Взгляд другого',
+        q: () => 'Представьте себя на месте этого человека. Что он мог чувствовать? Чего мог хотеть? Как он описал бы этот эпизод?' },
+      { id:'other_good', stage:'Другой', label:'Позитивное намерение',
+        q: () => 'Какое хорошее намерение может стоять за его поведением — даже если форма вам не нравится?' },
+      { id:'want', stage:'Желаемое', label:'Какими хочу видеть отношения', key:true,
+        q: () => 'Какими вы хотели бы видеть эти отношения? Что было бы для вас «достаточно хорошо»?' },
+      { id:'say', stage:'Желаемое', label:'Что я скажу', key:true,
+        q: () => 'Что вы могли бы сказать этому человеку? Попробуйте по формуле: «Когда… я чувствую… потому что мне важно… Я прошу…»' },
+      { id:'step', stage:'Желаемое', label:'Первый шаг', key:true,
+        q: () => 'Какой первый шаг вы сделаете? Когда?' },
+      { id:'commit', stage:'Желаемое', type:'scale', label:'Готовность (0–10)', key:true,
+        q: () => 'Насколько вы готовы сделать этот шаг? От 0 до 10.', legend: ['не готов(а)', 'полностью готов(а)'] },
+      { id:'insight', stage:'Итог', label:'Главное осознание', key:true,
+        q: () => 'Что нового вы увидели в этой ситуации и в себе?' }
+    ]
+  },
+  {
+    id: 'state', icon: '🌿', title: 'Разобраться в состоянии', time: '10–15 мин',
+    desc: 'Когда тревожно, тяжело или непонятно, что происходит внутри.',
+    stages: ['Сейчас', 'Понимание', 'Забота', 'Итог'],
+    steps: [
+      { id:'now', stage:'Сейчас', label:'Что со мной сейчас',
+        q: () => 'Остановитесь на минуту. Как вы сейчас? Опишите своё состояние — как получится.' },
+      { id:'body', stage:'Сейчас', label:'Тело',
+        q: () => 'Что происходит в теле? Где напряжение, тяжесть, тепло, пустота?' },
+      { id:'names', stage:'Сейчас', label:'Чувства', key:true,
+        q: () => 'Если назвать чувства словами — какие это чувства?',
+        hint: 'Тревога, грусть, злость, обида, стыд, вина, усталость, растерянность, одиночество… Их может быть несколько.' },
+      { id:'level', stage:'Сейчас', type:'scale', label:'Интенсивность, до (0–10)', key:true,
+        q: () => 'Насколько это сильно прямо сейчас? От 0 до 10.', legend: ['почти незаметно', 'очень сильно'] },
+      { id:'trigger', stage:'Понимание', label:'С чего началось',
+        q: () => 'Когда это началось? Что происходило перед этим?' },
+      { id:'message', stage:'Понимание', label:'О чём говорит чувство', key:true,
+        q: () => 'Если бы это чувство могло говорить — о чём бы оно вам сказало? Что для вас важно, раз вы так себя чувствуете?' },
+      { id:'need', stage:'Забота', label:'Что мне нужно', key:true,
+        q: () => 'Что вам сейчас нужно больше всего? Отдых, поддержка, ясность, безопасность, движение?' },
+      { id:'care', stage:'Забота', label:'Забота о себе', key:true,
+        q: () => 'Что одно маленькое вы можете сделать для себя в ближайший час?' },
+      { id:'level2', stage:'Итог', type:'scale', label:'Интенсивность, после (0–10)', key:true,
+        q: () => 'А сейчас, после того как вы всё это написали, — насколько сильно? От 0 до 10.', legend: ['почти незаметно', 'очень сильно'] },
+      { id:'insight', stage:'Итог', label:'Что я заметил(а)', key:true,
+        q: () => 'Что вы заметили, пока отвечали на вопросы?' }
+    ]
+  }
+];
+const trackById = id => TRACKS.find(t => t.id === id);
+
+/* ============================================================
+   Безопасность: распознавание кризисных слов
+   ============================================================ */
+const CRISIS = /(суицид|самоубий|покончить с собой|покончу с собой|не хочу жить|не хочется жить|убить себя|убью себя|причинить себе вред|навредить себе|порезать себя|режу себя|лучше бы меня не было|лучше умереть|хочу умереть)/i;
+function crisisCheck(text){
+  if (!S || S.crisisShown || !CRISIS.test(text || '')) return;
+  S.crisisShown = true; persistDraft();
+  modal(`
+    <h2>Вы важны</h2>
+    <p>То, что вы написали, звучит очень тяжело. Это приложение — инструмент для самостоятельного разбора, и оно не заменит живую помощь в такой момент.</p>
+    <div class="notice" style="margin-bottom:16px">
+      <b>Пожалуйста, не оставайтесь с этим в одиночку.</b><br>
+      Если есть опасность для жизни — звоните <b>112</b>.<br>
+      Свяжитесь с ${esc(CONFIG.coachName)}, психологом, врачом или кризисной линией психологической помощи в вашей стране. Можно позвонить близкому человеку прямо сейчас.
+    </div>
+    <div class="row">
+      ${CONFIG.contactUrl ? `<a class="btn primary" href="${esc(CONFIG.contactUrl)}" target="_blank" rel="noopener">${esc(CONFIG.contactLabel)}</a>` : ''}
+      <button class="btn" onclick="closeModal()">Понятно, продолжить</button>
+    </div>`);
+}
+
+/* ============================================================
+   Модальные окна
+   ============================================================ */
+function modal(html){ document.getElementById('modal-root').innerHTML = `<div class="modal-bg"><div class="modal fade" role="dialog" aria-modal="true">${html}</div></div>`; }
+function closeModal(){ document.getElementById('modal-root').innerHTML = ''; }
+
+/* ============================================================
+   Состояние сессии
+   ============================================================ */
+let S = null;               // текущая сессия
+let deepOpen = null;        // открытый уточняющий вопрос {q}
+
+function newSession(trackId){
+  return { id: 'S' + Date.now(), track: trackId, started: Date.now(), answers: {}, deep: {}, idx: 0, finished: false, crisisShown: false };
+}
+const visibleSteps = s => trackById(s.track).steps.filter(st => !st.when || st.when(s.answers));
+function persistDraft(){ if (S && !S.finished) save(DRAFT, S); }
+
+/* ============================================================
+   Экраны
+   ============================================================ */
+const app = document.getElementById('app');
+function go(view, arg){
+  closeModal();
+  if (view === 'home') renderHome();
+  else if (view === 'history') renderHistory();
+  else if (view === 'intro') renderIntro(arg);
+  else if (view === 'summary') renderSummary(arg);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function renderHome(){
+  const draft = load(DRAFT, null);
+  const dTrack = draft && trackById(draft.track);
+  app.innerHTML = `
+  <section class="fade">
+    <div class="card">
+      <h1>Разберите свою ситуацию — шаг за шагом</h1>
+      <p>Хороший вопрос часто полезнее готового совета. Здесь вас ждут коучинговые вопросы, которые помогут увидеть ситуацию яснее, найти собственные ответы и наметить первый шаг.</p>
+      <p class="muted small" style="margin:0">Ответы хранятся только на этом устройстве. Делитесь ими с ${esc(CONFIG.coachName)} — только если захотите.</p>
+    </div>
+
+    ${dTrack ? `
+    <div class="card" style="border-color:var(--accent)">
+      <div class="row between">
+        <div><div class="chip">Не завершено</div>
+          <h3 style="margin:.5em 0 .2em">${dTrack.icon} ${esc(dTrack.title)}</h3>
+          <div class="muted small">Начато ${fmtDate(draft.started)} · ${Object.keys(draft.answers).length} ответов</div></div>
+        <div class="row">
+          <button class="btn ghost danger" onclick="discardDraft()">Удалить</button>
+          <button class="btn primary" onclick="resumeDraft()">Продолжить</button>
+        </div>
+      </div>
+    </div>` : ''}
+
+    <h2 style="margin:28px 0 14px">С чем вы пришли сегодня?</h2>
+    <div class="grid">
+      ${TRACKS.map(t => `
+        <button class="track" onclick="go('intro','${t.id}')">
+          <div class="ic">${t.icon}</div>
+          <h3>${esc(t.title)}</h3>
+          <p>${esc(t.desc)}</p>
+          <span class="chip">${t.time}</span>
+        </button>`).join('')}
+    </div>
+
+    <p class="note">Это приложение — инструмент самокоучинга и подготовки к встрече с ${esc(CONFIG.coachName)}. Оно не является психотерапией или медицинской помощью. Если вам очень плохо или есть угроза жизни — звоните 112 и обратитесь к специалисту.</p>
+  </section>`;
+}
+
+function renderIntro(trackId){
+  const t = trackById(trackId);
+  const draft = load(DRAFT, null);
+  app.innerHTML = `
+  <section class="card fade">
+    <div class="ic" style="font-size:36px">${t.icon}</div>
+    <h1>${esc(t.title)}</h1>
+    <p>${esc(t.desc)}</p>
+    <div class="stages" style="margin-bottom:18px">${t.stages.map(s => `<span>${esc(s)}</span>`).join('')}</div>
+    <h3>Перед началом</h3>
+    <ul style="padding-left:20px;margin-top:0">
+      <li>Найдите 20 минут, когда вас никто не отвлечёт.</li>
+      <li>Сделайте пару медленных вдохов и выдохов.</li>
+      <li>Пишите первое, что приходит в голову, — не редактируйте себя.</li>
+      <li>Если вопрос «не идёт», его можно пропустить. Если хочется копнуть глубже — нажмите «Углубиться».</li>
+    </ul>
+    ${draft ? `<div class="notice" style="margin:16px 0">У вас есть незавершённый разбор. Новый разбор заменит его черновик.</div>` : ''}
+    <div class="row" style="margin-top:20px">
+      <button class="btn" onclick="go('home')">Назад</button>
+      <button class="btn primary" onclick="startTrack('${t.id}')">Начать разбор</button>
+    </div>
+  </section>`;
+}
+
+function startTrack(id){ S = newSession(id); deepOpen = null; persistDraft(); renderStep(); }
+function resumeDraft(){ S = load(DRAFT, null); deepOpen = null; if (S) renderStep(); }
+function discardDraft(){
+  modal(`<h2>Удалить черновик?</h2><p>Незавершённый разбор будет удалён без возможности восстановления.</p>
+    <div class="row"><button class="btn" onclick="closeModal()">Отмена</button>
+    <button class="btn primary" onclick="localStorage.removeItem(DRAFT);closeModal();renderHome()">Удалить</button></div>`);
+}
+
+function renderStep(){
+  const t = trackById(S.track);
+  const steps = visibleSteps(S);
+  if (S.idx >= steps.length) return finish();
+  if (S.idx < 0) S.idx = 0;
+  const st = steps[S.idx];
+  const val = S.answers[st.id] ?? '';
+  const stageIdx = t.stages.indexOf(st.stage);
+  const deep = S.deep[st.id] || [];
+  const pct = Math.round(S.idx / steps.length * 100);
+
+  // «эхо» — напоминание о цели/теме, чтобы клиент держал фокус
+  const anchorKey = {grow:'goal', belief:'thought', decision:'decision', relations:'who', state:'names'}[t.id];
+  const anchor = S.answers[anchorKey];
+  const showEcho = anchor && st.id !== anchorKey && st.stage !== t.stages[0];
+
+  app.innerHTML = `
+  <section class="fade">
+    <div class="row between small muted"><span>${t.icon} ${esc(t.title)}</span><span>Вопрос ${S.idx + 1} из ${steps.length}</span></div>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="stages">${t.stages.map((s,i) => `<span class="${i === stageIdx ? 'on' : i < stageIdx ? 'done' : ''}">${esc(s)}</span>`).join('')}</div>
+
+    <div class="card" style="margin-top:14px">
+      ${showEcho ? `<div class="echo"><b>В фокусе:</b> ${esc(short(anchor, '', 140))}</div>` : ''}
+      <div class="question" id="qtext">${esc(st.q(S.answers))}</div>
+      ${st.hint ? `<div class="hint">${esc(st.hint)}</div>` : '<div style="height:8px"></div>'}
+
+      ${st.type === 'scale' ? `
+        <div class="scale" role="radiogroup" aria-label="Оценка от 0 до 10">
+          ${Array.from({length:11}, (_, i) => `<button role="radio" aria-checked="${String(val) === String(i)}" class="${String(val) === String(i) ? 'sel' : ''}" onclick="pickScale(${i})">${i}</button>`).join('')}
+        </div>
+        <div class="scale-legend"><span>0 — ${esc(st.legend?.[0] || '')}</span><span>10 — ${esc(st.legend?.[1] || '')}</span></div>
+        <textarea id="ans-note" style="min-height:70px;margin-top:14px" placeholder="Комментарий (необязательно)">${esc(S.answers[st.id + '__note'] || '')}</textarea>
+      ` : `
+        <textarea id="ans" placeholder="Ваш ответ…" autofocus>${esc(val)}</textarea>
+      `}
+
+      ${deep.map((d, i) => `
+        <div class="deep">
+          <div class="dq">${esc(d.q)}</div>
+          <textarea data-deep="${i}" placeholder="Ваш ответ…">${esc(d.a)}</textarea>
+        </div>`).join('')}
+
+      <div class="row between" style="margin-top:18px">
+        <div class="row">
+          <button class="btn ghost" onclick="back()" ${S.idx === 0 ? 'disabled' : ''}>← Назад</button>
+          ${st.type !== 'scale' ? `<button class="btn" onclick="deepen()" title="Добавить уточняющий вопрос">↳ Углубиться</button>` : ''}
+        </div>
+        <div class="row">
+          <span class="kbd">Ctrl+Enter — далее</span>
+          <button class="btn primary" id="next" onclick="next()">${S.idx === steps.length - 1 ? 'Завершить' : 'Далее →'}</button>
+        </div>
+      </div>
+    </div>
+    <div class="row no-print" style="justify-content:center">
+      <button class="btn ghost small" onclick="pause()">Сохранить и выйти</button>
+    </div>
+  </section>`;
+
+  const ta = document.getElementById('ans');
+  if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  const deepAreas = app.querySelectorAll('textarea[data-deep]');
+  const lastDeep = deepAreas[deepAreas.length - 1];
+  if (deepOpen && lastDeep) { lastDeep.focus(); deepOpen = null; }
+  app.querySelectorAll('textarea').forEach(el => el.addEventListener('input', collect));
+}
+
+function currentStep(){ return visibleSteps(S)[S.idx]; }
+
+function collect(){
+  const st = currentStep(); if (!st) return;
+  const ta = document.getElementById('ans');
+  if (ta) { const v = ta.value; if (v.trim()) S.answers[st.id] = v; else delete S.answers[st.id]; }
+  const note = document.getElementById('ans-note');
+  if (note) { if (note.value.trim()) S.answers[st.id + '__note'] = note.value; else delete S.answers[st.id + '__note']; }
+  app.querySelectorAll('textarea[data-deep]').forEach(el => { const d = S.deep[st.id]?.[+el.dataset.deep]; if (d) d.a = el.value; });
+  persistDraft();
+}
+
+function pickScale(n){
+  collect();
+  S.answers[currentStep().id] = String(n);
+  persistDraft();
+  app.querySelectorAll('.scale button').forEach((b, i) => { b.classList.toggle('sel', i === n); b.setAttribute('aria-checked', i === n); });
+}
+
+function deepen(){
+  collect();
+  const st = currentStep();
+  const list = S.deep[st.id] = S.deep[st.id] || [];
+  const used = new Set(list.map(d => d.q));
+  const pool = DEEPEN.filter(x => !used.has(x));
+  const pick = (pool.length ? pool : DEEPEN)[Math.floor(Math.random() * (pool.length || DEEPEN.length))];
+  list.push({ q: pick, a: '' });
+  deepOpen = pick;
+  persistDraft(); renderStep();
+}
+
+function next(){
+  collect();
+  const st = currentStep();
+  const texts = [S.answers[st.id], S.answers[st.id + '__note'], ...(S.deep[st.id] || []).map(d => d.a)].join(' ');
+  // убираем пустые уточнения
+  if (S.deep[st.id]) { S.deep[st.id] = S.deep[st.id].filter(d => d.a.trim()); if (!S.deep[st.id].length) delete S.deep[st.id]; }
+  S.idx++;
+  persistDraft();
+  renderStep();
+  window.scrollTo({top:0, behavior:'smooth'});
+  crisisCheck(texts);
+}
+function back(){ collect(); S.idx = Math.max(0, S.idx - 1); persistDraft(); renderStep(); }
+function pause(){ collect(); toast('Разбор сохранён. Можно вернуться позже.'); S = null; go('home'); }
+
+function finish(){
+  S.finished = true; S.ended = Date.now();
+  const all = load(STORE, []);
+  all.unshift(S);
+  save(STORE, all);
+  localStorage.removeItem(DRAFT);
+  const id = S.id; S = null;
+  go('summary', id);
+}
+
+/* ============================================================
+   Итоги
+   ============================================================ */
+function getSession(id){ return load(STORE, []).find(s => s.id === id); }
+
+function scaleChange(s){
+  const a = s.answers, out = [];
+  if (s.track === 'belief' && a.belief_scale && a.old_again)
+    out.push(`Вера в мешающую мысль: ${a.belief_scale} → ${a.old_again}`);
+  if (s.track === 'state' && a.level && a.level2)
+    out.push(`Интенсивность состояния: ${a.level} → ${a.level2}`);
+  return out;
+}
+
+function renderSummary(id){
+  const s = getSession(id);
+  if (!s) return go('history');
+  const t = trackById(s.track);
+  const steps = visibleSteps(s);
+  const keys = steps.filter(st => st.key && s.answers[st.id]);
+  const changes = scaleChange(s);
+
+  app.innerHTML = `
+  <section class="fade">
+    <div class="card">
+      <div class="chip">${t.icon} ${esc(t.title)}</div>
+      <h1 style="margin-top:12px">Итоги разбора</h1>
+      <p class="muted small">${fmtDate(s.started)}</p>
+      <p>Вы проделали важную работу. Перечитайте свои ответы — часто самое ценное видно именно со стороны.</p>
+      ${changes.length ? `<div class="echo">${changes.map(esc).join('<br>')}</div>` : ''}
+      <div class="kv">
+        ${keys.map(st => `<div class="item"><div class="k">${esc(st.label)}</div><div class="v">${esc(s.answers[st.id])}${s.answers[st.id + '__note'] ? '\n' + esc(s.answers[st.id + '__note']) : ''}</div></div>`).join('') || '<p class="muted">Ключевые ответы не заполнены.</p>'}
+      </div>
+      <div class="row no-print" style="margin-top:20px">
+        <button class="btn primary" onclick="copySession('${s.id}')">Скопировать для коуча</button>
+        <button class="btn" onclick="downloadSession('${s.id}')">Скачать .txt</button>
+        <button class="btn" onclick="window.print()">Печать / PDF</button>
+        ${CONFIG.contactUrl ? `<a class="btn" href="${esc(CONFIG.contactUrl)}" target="_blank" rel="noopener">${esc(CONFIG.contactLabel)}</a>` : ''}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Все вопросы и ответы</h2>
+      ${steps.map(st => {
+        const a = s.answers[st.id], note = s.answers[st.id + '__note'], deep = s.deep[st.id] || [];
+        return `<div class="qa">
+          <div class="q">${esc(st.q(s.answers))}</div>
+          <div class="a ${a ? '' : 'empty'}">${a ? esc(a) + (note ? ' — ' + esc(note) : '') : 'пропущено'}</div>
+          ${deep.map(d => `<div class="sub"><div class="q">${esc(d.q)}</div><div class="a">${esc(d.a)}</div></div>`).join('')}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="row no-print">
+      <button class="btn" onclick="go('home')">На главную</button>
+      <button class="btn" onclick="go('intro','${t.id}')">Новый разбор по этой теме</button>
+    </div>
+  </section>`;
+}
+
+function sessionText(s){
+  const t = trackById(s.track);
+  const steps = visibleSteps(s);
+  const lines = [`ВНУТРЕННИЙ КОМПАС — ${t.title}`, fmtDate(s.started), ''];
+  const keys = steps.filter(st => st.key && s.answers[st.id]);
+  if (keys.length) {
+    lines.push('— ИТОГИ —');
+    keys.forEach(st => lines.push(`${st.label}: ${s.answers[st.id]}`));
+    scaleChange(s).forEach(c => lines.push(c));
+    lines.push('');
+  }
+  lines.push('— ВЕСЬ РАЗБОР —');
+  steps.forEach((st, i) => {
+    const a = s.answers[st.id], note = s.answers[st.id + '__note'];
+    lines.push(`${i + 1}. ${st.q(s.answers)}`);
+    lines.push(`   ${a ? a + (note ? ' — ' + note : '') : '(пропущено)'}`);
+    (s.deep[st.id] || []).forEach(d => { lines.push(`   ↳ ${d.q}`); lines.push(`     ${d.a}`); });
+  });
+  return lines.join('\n');
+}
+
+async function copySession(id){
+  const text = sessionText(getSession(id));
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  toast('Скопировано — вставьте в сообщение коучу');
+}
+function downloadSession(id){
+  const s = getSession(id);
+  const blob = new Blob([sessionText(s)], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `разбор-${new Date(s.started).toISOString().slice(0,10)}.txt`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ============================================================
+   История
+   ============================================================ */
+function renderHistory(){
+  const all = load(STORE, []);
+  app.innerHTML = `
+  <section class="card fade">
+    <h1>Мои разборы</h1>
+    ${all.length ? all.map(s => {
+      const t = trackById(s.track);
+      const firstStep = t.steps[0];
+      return `<div class="hist">
+        <div style="min-width:0">
+          <div class="t">${t.icon} ${esc(t.title)}</div>
+          <div class="muted small">${fmtDate(s.started)}</div>
+          <div class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(short(s.answers[firstStep.id], '—', 90))}</div>
+        </div>
+        <div class="row" style="flex-shrink:0">
+          <button class="btn ghost danger small" onclick="askDelete('${s.id}')" aria-label="Удалить">✕</button>
+          <button class="btn small" onclick="go('summary','${s.id}')">Открыть</button>
+        </div>
+      </div>`;
+    }).join('') : `<p class="muted">Пока нет завершённых разборов. Самое время начать первый.</p>`}
+    <div class="row" style="margin-top:18px"><button class="btn primary" onclick="go('home')">Новый разбор</button></div>
+  </section>`;
+}
+function askDelete(id){
+  modal(`<h2>Удалить разбор?</h2><p>Он будет удалён с этого устройства без возможности восстановления.</p>
+    <div class="row"><button class="btn" onclick="closeModal()">Отмена</button>
+    <button class="btn primary" onclick="doDelete('${id}')">Удалить</button></div>`);
+}
+function doDelete(id){ save(STORE, load(STORE, []).filter(s => s.id !== id)); closeModal(); renderHistory(); toast('Разбор удалён'); }
+
+/* ============================================================
+   Клавиатура и старт
+   ============================================================ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (S && (e.ctrlKey || e.metaKey) && e.key === 'Enter' && !document.querySelector('.modal')) { e.preventDefault(); next(); }
+});
+renderHome();
+</script>
+</body>
+</html>
