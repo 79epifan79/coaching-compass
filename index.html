@@ -110,7 +110,7 @@
     <button class="brand" onclick="go('home')" aria-label="На главную"><span class="logo">✦</span><span>Внутренний компас</span></button>
     <div class="row" style="gap:4px">
       <button class="btn ghost small" onclick="go('history')">Мои разборы</button>
-      <a class="btn ghost small" id="book-top" href="https://t.me/your_wizarrd_tg" target="_blank" rel="noopener">Записаться</a>
+      <a class="btn ghost small" id="book-top" href="#" target="_blank" rel="noopener">Записаться</a>
     </div>
   </header>
   <main id="app"></main>
@@ -124,7 +124,8 @@
    ============================================================ */
 const CONFIG = {
   coachName: 'вашим коучем',      // в творительном падеже: «с кем?» — например, 'Анной'
-  contactUrl: 'https://t.me/your_wizarrd_tg',   // ссылка для записи и связи
+  contactUrl: 'https://t.me/your_wizarrd_tg',   // личная связь с коучем (окно поддержки)
+  bookUrl: 'https://t.me/+DG1ADwAPHb9hMzYy',    // ссылка для записи на сессию
   contactLabel: 'Написать коучу',               // кнопка в окне поддержки
   bookLabel: 'Записаться на сессию'             // кнопка записи на главной и в итогах
 };
@@ -147,8 +148,8 @@ const short = (t, fallback, n = 80) => {
 };
 const q = t => '«' + t + '»';
 const fmtDate = ts => new Date(ts).toLocaleString('ru-RU', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'});
-const bookBtn = (style = '') => CONFIG.contactUrl
-  ? `<a class="btn primary" style="${style}" href="${esc(CONFIG.contactUrl)}" target="_blank" rel="noopener">✉ ${esc(CONFIG.bookLabel)}</a>` : '';
+const bookBtn = (style = '') => CONFIG.bookUrl
+  ? `<a class="btn primary" style="${style}" href="${esc(CONFIG.bookUrl)}" target="_blank" rel="noopener">✉ ${esc(CONFIG.bookLabel)}</a>` : '';
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
 
 /* ============================================================
@@ -643,7 +644,7 @@ function renderSummary(id){
       </div>
     </div>
 
-    ${CONFIG.contactUrl ? `
+    ${CONFIG.bookUrl ? `
     <div class="card no-print" style="border-color:var(--accent)">
       <h3>Хотите разобрать это глубже?</h3>
       <p class="muted" style="margin-bottom:14px">Скопируйте итоги и запишитесь на сессию — разговор начнётся сразу с главного.</p>
@@ -749,7 +750,7 @@ document.addEventListener('keydown', e => {
   if (S && (e.ctrlKey || e.metaKey) && e.key === 'Enter' && !document.querySelector('.modal')) { e.preventDefault(); next(); }
 });
 const bookTop = document.getElementById('book-top');
-if (CONFIG.contactUrl) bookTop.href = CONFIG.contactUrl; else bookTop.remove();
+if (CONFIG.bookUrl) bookTop.href = CONFIG.bookUrl; else bookTop.remove();
 renderHome();
 </script>
 </body>
